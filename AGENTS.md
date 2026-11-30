@@ -91,4 +91,8 @@ lower a lint rule or type strictness to pass a gate.
   plus a gitleaks scan. CI runs the full `bun run verify`.
 - Biome formats and lints. Knip (`knip.jsonc`) finds dead code.
 - CI (`.github/workflows/ci.yml`) runs verify and build.
+- Workers Builds deploys each push to `main`. `.github/workflows/indexnow.yml` then waits
+  for that deploy and runs `bun run indexnow`, which submits only new or changed pages
+  to IndexNow (hashes in the `jackalope-digital-indexnow` KV namespace). It needs the
+  `CLOUDFLARE_API_TOKEN` repo secret and skips with a warning without it.
 - Standards come from jackalope-digital-hub (`docs/patterns/`, `templates/`).
