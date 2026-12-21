@@ -69,6 +69,15 @@ const jsonLd = {
       description:
         "One ops console for every SaaS product you run, covering SEO, analytics, and uptime from an MCP server or the CLI.",
     },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://hauntsapp.com/#software",
+      name: "Haunts",
+      url: "https://hauntsapp.com",
+      operatingSystem: "iOS",
+      description:
+        "A personal map of the places you keep going back to, and the friends out near you right now.",
+    },
   ],
 };
 
@@ -116,6 +125,14 @@ const products: Product[] = [
       "SEO, analytics, uptime, and content for all your products in one place. Ask questions and make changes from your AI agent over MCP, or from the CLI.",
     logo: "/lopebase-icon.svg",
     tile: true,
+  },
+  {
+    name: "Haunts",
+    href: "https://hauntsapp.com",
+    desc: "A map of your places and the friends near you",
+    details:
+      "Keep the spots you go back to on one map and see which friends are out nearby. One tap checks you in, and live location stays off until you turn it on. On the App Store, invite only for now.",
+    logo: "/haunts-icon.svg",
   },
 ];
 
