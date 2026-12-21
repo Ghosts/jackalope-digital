@@ -208,11 +208,28 @@
   font-weight: 700;
 }
 
-/* Products: four across on wide screens, 2x2 on tablets, a swipeable row on phones. */
+/* Products: three across on wide screens, two on tablets, a swipeable row on phones.
+   Six tracks, so a short last row can widen its cards and still fill the row. */
 .apps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.85rem;
+}
+
+@media (min-width: 961px) {
+  .app {
+    grid-column: span 2;
+  }
+
+  /* Two cards left over share the last row; one left over takes it all. */
+  .app:nth-last-child(2):nth-child(3n + 1),
+  .app:last-child:nth-child(3n + 2) {
+    grid-column: span 3;
+  }
+
+  .app:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
 }
 
 .app {
@@ -441,6 +458,11 @@
 @media (max-width: 960px) {
   .apps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* An odd card count leaves the last one alone on its row, so it takes the full width. */
+  .app:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .feature {
