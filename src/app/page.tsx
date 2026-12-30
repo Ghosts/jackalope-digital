@@ -167,6 +167,37 @@ const products: Product[] = [
 ];
 
 const statement = "Building software, better";
+
+type CopyState = "idle" | "copied" | "failed";
+
+const copyLabels: Record<CopyState, string> = {
+  idle: "Copy",
+  copied: "Copied",
+  failed: "Couldn't copy",
+};
+
+/** Read out by screen readers, which may not notice the button's own label change. */
+const copyAnnouncements: Record<CopyState, string> = {
+  idle: "",
+  copied: "Email address copied",
+  failed: "Couldn't copy the email address",
+};
+
+function CheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
 const email = "contact@jackalope.digital";
 
 function hostname(href: string) {
@@ -214,16 +245,22 @@ function Header({ standIn = false }: { standIn?: boolean }) {
 
 export default function Home() {
   const [hot, setHot] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleCopyEmail = useCallback(() => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(email);
-      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-      setToast(`${email} copied`);
-      toastTimeoutRef.current = setTimeout(() => setToast(null), 2500);
+  // The button says what happened, and only once the clipboard has answered: some browsers
+  // refuse (no permission, or no clipboard at all), and then it says so.
+  const handleCopyEmail = useCallback(async () => {
+    let next: CopyState = "failed";
+    try {
+      await navigator.clipboard.writeText(email);
+      next = "copied";
+    } catch {
+      // Stays "failed"; the address is still a mailto link and can be selected by hand.
     }
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    setCopyState(next);
+    copyTimeoutRef.current = setTimeout(() => setCopyState("idle"), 2000);
   }, []);
 
   const cool = () => setHot(null);
@@ -334,9 +371,18 @@ export default function Home() {
                 <a href={`mailto:${email}`} className={styles.email}>
                   {email}
                 </a>
-                <button type="button" onClick={handleCopyEmail} className={styles.copy}>
-                  Copy
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className={styles.copy}
+                  data-state={copyState}
+                >
+                  {copyState === "copied" && <CheckIcon />}
+                  {copyLabels[copyState]}
                 </button>
+                <span className={styles.visuallyHidden} role="status">
+                  {copyAnnouncements[copyState]}
+                </span>
               </div>
               <p className={styles.owner}>
                 Jackalope Digital LLC is run by Caden Sumner.{" "}
@@ -368,12 +414,6 @@ export default function Home() {
           </footer>
         </div>
       </div>
-
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
-        </div>
-      )}
     </div>
   );
 }
