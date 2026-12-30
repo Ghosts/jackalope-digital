@@ -196,6 +196,36 @@
   aspect-ratio: 16 / 10;
 }
 
+/* An iPhone app stands on the desk as a phone: a dark bezel, an island, no address bar. */
+.phone .windowLink {
+  position: relative;
+  padding: 0.3rem;
+  border-radius: 1.5rem;
+  background: #0d0b13;
+}
+
+.phone .windowLink::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 1;
+  width: 30%;
+  height: 0.85rem;
+  border-radius: 1rem;
+  background: #0d0b13;
+  translate: -50% 0;
+}
+
+.phone .bar {
+  display: none;
+}
+
+.phone .shot {
+  aspect-ratio: 390 / 844;
+  border-radius: 1.2rem;
+}
+
 /* Wide screens say this once, under the desk; phones show it on each window. */
 .caption {
   position: absolute;
@@ -443,6 +473,7 @@
   .desk {
     aspect-ratio: auto;
     display: flex;
+    align-items: flex-start;
     gap: 0.875rem;
     padding: 1.25rem;
     border-radius: 1.25rem;
@@ -492,6 +523,22 @@
   .caption strong {
     display: block;
     color: var(--text-primary);
+  }
+
+  .phone {
+    flex-basis: 48%;
+  }
+
+  /* Only the top of the phone's screen, so it stands about as tall as the windows. */
+  .phone .shot {
+    aspect-ratio: 390 / 600;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .phone .caption {
+    margin-top: 0.3rem;
+    border-radius: 0 0 1.2rem 1.2rem;
   }
 
   .deskCaption {

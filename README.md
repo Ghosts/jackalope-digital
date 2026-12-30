@@ -25,6 +25,7 @@ Jackalope Digital LLC. It is a small Next.js app that runs on Cloudflare Workers
 | [AllMCPs](https://allmcps.com) | Model Context Protocol server directory |
 | [ResumeSkip](https://resumeskip.com) | ATS resume tailor and application tracker |
 | [LopeBase](https://lopebase.com) | Ops console for every SaaS product you run |
+| [Haunts](https://hauntsapp.com) | iPhone map of the places you keep going back to |
 
 ## Stack
 

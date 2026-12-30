@@ -72,6 +72,15 @@ const jsonLd = {
     },
     {
       "@type": "SoftwareApplication",
+      "@id": "https://hauntsapp.com/#software",
+      name: "Haunts",
+      url: "https://hauntsapp.com",
+      applicationCategory: "LifestyleApplication",
+      operatingSystem: "iOS",
+      description: "An iPhone map of the places you keep going back to.",
+    },
+    {
+      "@type": "SoftwareApplication",
       "@id": "https://lopebase.com/#software",
       name: "LopeBase",
       url: "https://lopebase.com",
@@ -85,8 +94,10 @@ type Product = {
   name: string;
   href: string;
   desc: string;
-  /** A screenshot of the product's own site, 1280 by 800. */
+  /** A screenshot of the product's own site: 1280 by 800, or 390 by 844 for a phone. */
   shot: string;
+  /** Shown as a phone, not a browser window, because the product is an iPhone app. */
+  phone?: boolean;
   logo?: string;
   /** The logo is already a full rounded tile, so it needs no frame. */
   tile?: boolean;
@@ -103,7 +114,7 @@ const products: Product[] = [
     desc: "Run coding agents in parallel, keep project context, and review every change.",
     shot: "/products/jackalope.jpg",
     palette: "#e3d9ff,#8f6bff,#3a1cc4",
-    place: { x: 28, y: 14, w: 44, r: 0, z: 5 },
+    place: { x: 22, y: 13, w: 44, r: 0, z: 5 },
   },
   {
     name: "Moxie Docs",
@@ -112,7 +123,7 @@ const products: Product[] = [
     shot: "/products/moxie-docs.jpg",
     logo: "/moxie-fox.svg",
     palette: "#ffb199,#ed4530,#7a1206",
-    place: { x: 3, y: 6, w: 31, r: -3, z: 3 },
+    place: { x: 2, y: 5, w: 29, r: -3, z: 3 },
   },
   {
     name: "AllMCPs",
@@ -121,7 +132,7 @@ const products: Product[] = [
     shot: "/products/allmcps.jpg",
     logo: "/allmcps-icon.svg",
     palette: "#00e5ff,#007bff,#0a1a6b",
-    place: { x: 66, y: 5, w: 31, r: 3, z: 3 },
+    place: { x: 69, y: 4, w: 29, r: 3, z: 3 },
   },
   {
     name: "ResumeSkip",
@@ -131,7 +142,7 @@ const products: Product[] = [
     logo: "/resumeskip-icon.svg",
     tile: true,
     palette: "#ffd9a8,#ff6b35,#8a2a00",
-    place: { x: 7, y: 52, w: 29, r: 2, z: 4 },
+    place: { x: 3, y: 60, w: 27, r: 2, z: 4 },
   },
   {
     name: "LopeBase",
@@ -141,7 +152,17 @@ const products: Product[] = [
     logo: "/lopebase-icon.svg",
     tile: true,
     palette: "#cdb4ff,#7b52c9,#27105e",
-    place: { x: 64, y: 54, w: 29, r: -2, z: 4 },
+    place: { x: 71, y: 56, w: 27, r: -2, z: 4 },
+  },
+  {
+    name: "Haunts",
+    href: "https://hauntsapp.com",
+    desc: "An iPhone map of the places you keep going back to.",
+    shot: "/products/haunts.jpg",
+    phone: true,
+    logo: "/haunts-icon.svg",
+    palette: "#ffc9bf,#ff463a,#6e1208",
+    place: { x: 58, y: 20, w: 13, r: 4, z: 6 },
   },
 ];
 
@@ -233,7 +254,7 @@ export default function Home() {
             {products.map((product, index) => (
               <span
                 key={product.name}
-                className={`${styles.window} ${styles.standIn}`}
+                className={`${styles.window} ${product.phone ? styles.phone : ""} ${styles.standIn}`}
                 style={placeStyle(product, index)}
               >
                 <span className={styles.bar} />
@@ -258,7 +279,7 @@ export default function Home() {
               {products.map((product, index) => (
                 <li
                   key={product.name}
-                  className={styles.window}
+                  className={`${styles.window} ${product.phone ? styles.phone : ""}`}
                   data-hot={hot === index}
                   style={placeStyle(product, index)}
                 >
@@ -286,8 +307,8 @@ export default function Home() {
                     <Image
                       src={product.shot}
                       alt={`The ${product.name} website`}
-                      width={1280}
-                      height={800}
+                      width={product.phone ? 390 : 1280}
+                      height={product.phone ? 844 : 800}
                       unoptimized
                       priority={index === 0}
                       className={styles.shot}
