@@ -92,7 +92,8 @@ type Product = {
   name: string;
   href: string;
   desc: string;
-  details: string;
+  /** A screenshot of the product's own site, 1280 by 800. */
+  shot: string;
   logo?: string;
   /** The logo is already a full rounded tile, so it fills the icon frame. */
   tile?: boolean;
@@ -110,7 +111,7 @@ const products: Product[] = [
     name: "Jackalope",
     href: "https://jackalope.dev",
     desc: "Run coding agents in parallel",
-    details: "Keep project context and review every change. A calm desktop app and CLI.",
+    shot: "/products/jackalope.jpg",
     palette: "#e3d9ff,#8f6bff,#3a1cc4",
     wdth: 107.4,
   },
@@ -118,8 +119,7 @@ const products: Product[] = [
     name: "Moxie Docs",
     href: "https://moxiedocs.com",
     desc: "Living documentation for GitHub repos",
-    details:
-      "Keeps your docs in step with your code. Moxie reads your repos, flags the docs a change makes stale, and gives coding agents your conventions over MCP.",
+    shot: "/products/moxie-docs.jpg",
     logo: "/moxie-fox.svg",
     palette: "#ffb199,#ed4530,#7a1206",
     wdth: 100.8,
@@ -128,8 +128,7 @@ const products: Product[] = [
     name: "AllMCPs",
     href: "https://allmcps.com",
     desc: "Model Context Protocol server directory",
-    details:
-      "Find Model Context Protocol servers for the tools you already use, so your AI assistant can work with them directly.",
+    shot: "/products/allmcps.jpg",
     logo: "/allmcps-icon.svg",
     palette: "#00e5ff,#007bff,#0a1a6b",
     wdth: 132.2,
@@ -138,8 +137,7 @@ const products: Product[] = [
     name: "ResumeSkip",
     href: "https://resumeskip.com",
     desc: "ATS resume tailor, tracker and browser extension",
-    details:
-      "Tailor your resume to each job's ATS keywords and track every application in one place. Extensions for Chrome and Firefox work right from the job listing.",
+    shot: "/products/resumeskip.jpg",
     logo: "/resumeskip-icon.svg",
     tile: true,
     palette: "#ffd9a8,#ff6b35,#8a2a00",
@@ -149,8 +147,7 @@ const products: Product[] = [
     name: "LopeBase",
     href: "https://lopebase.com",
     desc: "Ops console for every SaaS product you run",
-    details:
-      "SEO, analytics, uptime, and content for all your products in one place. Ask questions and make changes from your AI agent over MCP, or from the CLI.",
+    shot: "/products/lopebase.jpg",
     logo: "/lopebase-icon.svg",
     tile: true,
     palette: "#cdb4ff,#7b52c9,#27105e",
@@ -232,8 +229,12 @@ function Header({ standIn = false }: { standIn?: boolean }) {
   );
 }
 
-/** The part of each row under its name: what it is, and where it lives. */
-function Meta({ product }: { product: Product }) {
+/**
+ * The part of each row under its name: what it is, and where it lives. Devices without hover
+ * also get the screenshot here, since they never see the one that follows the pointer. In the
+ * veil it is only a box of the same size.
+ */
+function Meta({ product, standIn = false }: { product: Product; standIn?: boolean }) {
   return (
     <span className={styles.meta}>
       <span className={styles.desc}>
@@ -251,16 +252,129 @@ function Meta({ product }: { product: Product }) {
         )}
         {product.desc}
       </span>
-      <span className={styles.details}>{product.details}</span>
       <span className={styles.domain}>
         {new URL(product.href).hostname} <span aria-hidden="true">&#8599;</span>
       </span>
+      {standIn ? (
+        <span className={styles.shot} />
+      ) : (
+        <Image
+          src={product.shot}
+          alt=""
+          width={1280}
+          height={800}
+          unoptimized
+          loading="lazy"
+          className={styles.shot}
+        />
+      )}
     </span>
+  );
+}
+
+/** How far the preview moves toward the pointer each frame. */
+const FOLLOW = 0.16;
+
+/**
+ * The screenshot of the product being pointed at, carried along beside the pointer and tilted
+ * a little by how fast it moves. Keyboard focus puts it in the middle of the focused row.
+ * Hover devices only; the images load once the page is idle.
+ */
+function Preview({ hot, anchor }: { hot: number | null; anchor: DOMRect | null }) {
+  const card = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const target = useRef({ x: 0, y: 0, placed: false });
+
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    const idle =
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(() => setReady(true), { timeout: 2500 })
+        : (setTimeout(() => setReady(true), 1200) as unknown as number);
+    return () => {
+      if ("cancelIdleCallback" in window) window.cancelIdleCallback(idle);
+      clearTimeout(idle);
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = card.current;
+    if (!node) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+
+    const place = () => {
+      frame = 0;
+      const goal = target.current;
+      const width = node.offsetWidth;
+      const height = node.offsetHeight;
+      // Beside the pointer, on whichever side has room, and never off screen.
+      const side = goal.x + 32 + width < window.innerWidth ? 32 : -32 - width;
+      const gx = Math.min(Math.max(goal.x + side, 16), window.innerWidth - width - 16);
+      const gy = Math.min(Math.max(goal.y - height / 2, 16), window.innerHeight - height - 16);
+      const jump = still.matches || !goal.placed;
+      const dx = (gx - x) * (jump ? 1 : FOLLOW);
+      const dy = (gy - y) * (jump ? 1 : FOLLOW);
+      x += dx;
+      y += dy;
+      goal.placed = true;
+      const tilt = still.matches ? 0 : Math.max(-4, Math.min(4, dx * 0.15));
+      node.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${tilt}deg)`;
+      if (Math.abs(dx) + Math.abs(dy) > 0.3) frame = requestAnimationFrame(place);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      target.current.x = event.clientX;
+      target.current.y = event.clientY;
+      schedule();
+    };
+
+    if (anchor) {
+      // Centered in the middle of the row, clear of its description and link at either end.
+      // place() adds 32px beside the "pointer", so start that much to the left.
+      target.current = {
+        x: anchor.left + anchor.width * 0.58 - node.offsetWidth / 2 - 32,
+        y: anchor.top + anchor.height / 2,
+        placed: target.current.placed,
+      };
+      schedule();
+    }
+    if (hot === null) target.current.placed = false;
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", move);
+    };
+  }, [hot, anchor]);
+
+  return (
+    <div className={styles.preview} data-on={hot !== null && ready} ref={card} aria-hidden="true">
+      {ready &&
+        products.map((product, index) => (
+          <Image
+            key={product.name}
+            src={product.shot}
+            alt=""
+            width={1280}
+            height={800}
+            unoptimized
+            className={styles.previewShot}
+            data-on={hot === index}
+          />
+        ))}
+    </div>
   );
 }
 
 export default function Home() {
   const [hot, setHot] = useState<number | null>(null);
+  /** Set when the keyboard, not the pointer, chose the product: where its row is. */
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const veilIndex = useRef<HTMLOListElement>(null);
   const widths = useFittedWidths(veilIndex);
   const [toast, setToast] = useState<string | null>(null);
@@ -275,7 +389,10 @@ export default function Home() {
     }
   }, []);
 
-  const cool = () => setHot(null);
+  const cool = () => {
+    setHot(null);
+    setAnchor(null);
+  };
 
   return (
     <div className={`${styles.page} ${anybody.variable}`} data-hot={hot !== null}>
@@ -309,7 +426,7 @@ export default function Home() {
                   {product.name}
                 </span>
                 <span className={styles.standIn}>
-                  <Meta product={product} />
+                  <Meta product={product} standIn />
                 </span>
               </li>
             ))}
@@ -338,11 +455,17 @@ export default function Home() {
                     className={styles.link}
                     data-palette={product.palette}
                     // A finger scrolling over the list is not pointing at a product.
-                    onPointerEnter={(event) => event.pointerType !== "touch" && setHot(index)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "touch") return;
+                      setAnchor(null);
+                      setHot(index);
+                    }}
                     onPointerLeave={cool}
-                    onFocus={(event) =>
-                      event.currentTarget.matches(":focus-visible") && setHot(index)
-                    }
+                    onFocus={(event) => {
+                      if (!event.currentTarget.matches(":focus-visible")) return;
+                      setAnchor(event.currentTarget.getBoundingClientRect());
+                      setHot(index);
+                    }}
                     onBlur={cool}
                   >
                     {/* The visible letters are the window in the veil; these are for reading. */}
@@ -395,6 +518,8 @@ export default function Home() {
           </footer>
         </div>
       </div>
+
+      <Preview hot={hot} anchor={anchor} />
 
       {toast && (
         <div className={styles.toast} role="status">

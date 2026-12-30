@@ -138,10 +138,11 @@
 }
 
 .meta {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 2fr);
-  align-items: baseline;
-  gap: 0.5rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
   padding: 1rem 0 1.5rem;
   font-size: var(--body-size);
   line-height: 1.5;
@@ -176,14 +177,7 @@
   box-shadow: none;
 }
 
-.details {
-  max-width: 50ch;
-  color: var(--text-secondary);
-  text-wrap: pretty;
-}
-
 .domain {
-  justify-self: end;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -307,6 +301,71 @@
   height: 1rem;
 }
 
+/*
+ * The screenshot that follows the pointer. JS sets its position and tilt through transform,
+ * so it appears through scale and opacity.
+ */
+.preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: clamp(18rem, 30vw, 34rem);
+  aspect-ratio: 16 / 10;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: var(--bg-surface);
+  box-shadow:
+    0 30px 80px -20px rgba(10, 6, 30, 0.45),
+    0 0 0 1px var(--border-medium);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.88;
+  transition:
+    opacity 0.25s ease,
+    scale 0.4s var(--ease);
+}
+
+.preview[data-on="true"] {
+  opacity: 1;
+  scale: 1;
+}
+
+.previewShot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.previewShot[data-on="true"] {
+  opacity: 1;
+}
+
+/* Without hover the screenshot sits in the row instead, under its name. */
+.shot {
+  display: none;
+}
+
+@media (hover: none) {
+  .preview {
+    display: none;
+  }
+
+  .shot {
+    display: block;
+    flex: 1 0 100%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 1px var(--border-medium);
+  }
+}
+
 /* Film grain over the veil. One small noise tile, shifted in steps. */
 .grain {
   position: fixed;
@@ -399,17 +458,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  .meta {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .details {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
 @media (max-width: 560px) {
   .top {
     flex-direction: column;
@@ -417,15 +465,6 @@
   }
 
   .meta {
-    grid-template-columns: minmax(0, 1fr);
     padding: 0.75rem 0 1.25rem;
-  }
-
-  .details {
-    grid-row: auto;
-  }
-
-  .domain {
-    justify-self: start;
   }
 }
