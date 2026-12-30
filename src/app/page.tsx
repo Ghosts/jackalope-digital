@@ -122,7 +122,7 @@ const products: Product[] = [
     desc: "Living documentation for GitHub repos.",
     shot: "/products/moxie-docs.jpg",
     logo: "/moxie-fox.svg",
-    palette: "#ffb199,#ed4530,#7a1206",
+    palette: "#b9f6d8,#2ccf86,#0a4a31",
     place: { x: 2, y: 5, w: 29, r: -3, z: 3 },
   },
   {
