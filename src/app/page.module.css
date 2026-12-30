@@ -5,6 +5,8 @@
   /* Two text sizes besides the display ones: reading, and small print. */
   --body-size: clamp(1rem, 1.25vw, 1.125rem);
   --small-size: 0.875rem;
+  /* The size for a single sentence said plainly: the statement, the question at the end. */
+  --say-size: clamp(1.25rem, 1.8vw, 1.625rem);
 
   position: relative;
   width: 100%;
@@ -61,9 +63,9 @@
 .studio {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.45em;
   font-family: var(--display);
-  font-size: 1.125rem;
+  font-size: clamp(1.5rem, 3vw, 2.75rem);
   font-weight: 900;
   font-variation-settings: "wdth" 115;
   letter-spacing: 0.01em;
@@ -76,120 +78,162 @@
 }
 
 .statement {
-  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-size: var(--say-size);
   font-weight: 650;
   letter-spacing: -0.025em;
 }
 
 /*
- * The index. The type is sized to the column, and each name gets its own width axis value
- * (--wdth) so that it fills the column: five names of different lengths, flush on both sides.
+ * The desk: a panel of the live field with the products' own sites lying on it as browser
+ * windows. In the veil the panel is drawn in ink, which makes it a window onto the shader.
  */
-.index {
+.desk {
+  position: relative;
+  aspect-ratio: 16 / 8.4;
   list-style: none;
-  container-type: inline-size;
+  border-radius: 1.5rem;
 }
 
-.row {
-  /* Transparent in the veil, so both layers keep the same height. */
-  border-bottom: 1px solid transparent;
+.deskField {
+  background: currentColor;
 }
 
-.content .row {
-  border-bottom-color: var(--border-medium);
-}
-
-.name {
-  display: block;
-  font-family: var(--display);
-  font-size: calc(100cqi / 6.45);
-  font-weight: 900;
-  font-variation-settings: "wdth" var(--wdth);
-  line-height: 0.78;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding-top: 0.14em;
-  /* Pulls the letters, not the box, onto the left edge of the text below. */
-  margin-left: -0.03em;
+.window {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: var(--z);
+  width: var(--w);
+  transform: rotate(var(--r));
   transition:
-    color 0.35s ease,
-    -webkit-text-stroke-color 0.35s ease;
+    transform 0.5s var(--ease),
+    filter 0.4s ease;
 }
 
-/* The readable copy of each name holds the place and the meaning; the veil shows it. */
-.nameText {
-  color: transparent;
+.window[data-hot="true"] {
+  z-index: 10;
+  transform: translateY(-0.5rem) scale(1.04);
 }
 
-/* While one product is pointed at or focused, the others drop to outlines. */
-.page[data-hot="true"] .veil .row[data-hot="false"] .name {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--veil-ink);
+.page[data-hot="true"] .window[data-hot="false"] {
+  filter: saturate(0.5) brightness(0.9);
 }
 
-.link {
+.windowLink {
   display: block;
-  border-radius: 0.25rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--bg-surface);
+  box-shadow:
+    0 2.5rem 5rem -1.5rem rgba(10, 6, 30, 0.55),
+    0 0 0 1px rgba(10, 6, 30, 0.12);
 }
 
-.link:focus-visible {
-  outline-offset: 0.35rem;
+.windowLink:focus-visible {
+  outline-offset: 4px;
+  border-radius: 0.75rem;
 }
 
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
-  padding: 1rem 0 1.5rem;
-  font-size: var(--body-size);
-  line-height: 1.5;
-}
-
-.desc {
+/* Browser chrome: three lights and the address, which is the product's name tag. */
+.bar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  font-weight: 650;
-  text-wrap: balance;
+  height: 2rem;
+  padding: 0 0.75rem;
+  background: var(--bg-surface-inset);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dots {
+  position: absolute;
+  left: 0.8rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow:
+    0.8rem 0 #febc2e,
+    1.6rem 0 #28c840;
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 auto;
+  padding: 0 0.75rem;
+  height: 1.3rem;
+  border-radius: 0.4rem;
+  background: var(--bg-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .logo {
   flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0.2rem;
-  border-radius: 0.4rem;
-  background: #ffffff;
-  box-shadow: 0 0 0 1px var(--border-subtle);
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 0.2rem;
 }
 
 .logoTile {
-  padding: 0;
-  box-shadow: none;
+  border-radius: 0.25rem;
 }
 
 .logoMark {
+  padding: 0.1rem;
   background: #c4b2f7;
   color: #0d0b13;
-  box-shadow: none;
 }
 
-.domain {
-  font-weight: 650;
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+/* Wide screens say this once, under the desk; phones show it on each window. */
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.domain span {
-  display: inline-block;
-  transition: transform 0.3s var(--ease);
+.deskCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  padding: 1.25rem 0.25rem 0;
+  font-size: var(--body-size);
+  color: var(--text-secondary);
 }
 
-.link:hover .domain span,
-.link:focus-visible .domain span {
-  transform: translate(2px, -2px);
+.deskCaption strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.deskDomain {
+  margin-left: auto;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .footer {
@@ -208,7 +252,7 @@
 }
 
 .ask {
-  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-size: var(--say-size);
   font-weight: 650;
   letter-spacing: -0.025em;
 }
@@ -301,71 +345,6 @@
   height: 1rem;
 }
 
-/*
- * The screenshot that follows the pointer. JS sets its position and tilt through transform,
- * so it appears through scale and opacity.
- */
-.preview {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 50;
-  width: clamp(18rem, 30vw, 34rem);
-  aspect-ratio: 16 / 10;
-  border-radius: 0.875rem;
-  overflow: hidden;
-  background: var(--bg-surface);
-  box-shadow:
-    0 30px 80px -20px rgba(10, 6, 30, 0.45),
-    0 0 0 1px var(--border-medium);
-  pointer-events: none;
-  opacity: 0;
-  scale: 0.88;
-  transition:
-    opacity 0.25s ease,
-    scale 0.4s var(--ease);
-}
-
-.preview[data-on="true"] {
-  opacity: 1;
-  scale: 1;
-}
-
-.previewShot {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.previewShot[data-on="true"] {
-  opacity: 1;
-}
-
-/* Without hover the screenshot sits in the row instead, under its name. */
-.shot {
-  display: none;
-}
-
-@media (hover: none) {
-  .preview {
-    display: none;
-  }
-
-  .shot {
-    display: block;
-    flex: 1 0 100%;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    border-radius: 0.75rem;
-    box-shadow: 0 0 0 1px var(--border-medium);
-  }
-}
-
 /* Film grain over the veil. One small noise tile, shifted in steps. */
 .grain {
   position: fixed;
@@ -393,14 +372,14 @@
   animation: toast-in 0.2s ease;
 }
 
-/* On load each name starts condensed at the left and stretches out to the right edge. */
+/* On load the windows are dealt onto the desk one after another, flagship last. */
 @media (prefers-reduced-motion: no-preference) {
-  .name {
-    animation: justify 1.25s var(--ease) calc(0.15s + var(--i) * 0.09s) backwards;
+  .content .window {
+    animation: deal 0.9s var(--ease) calc(0.2s + (4 - var(--i)) * 0.08s) backwards;
   }
 
-  .meta {
-    animation: arrive 0.8s ease calc(0.6s + var(--i) * 0.09s) backwards;
+  .deskCaption {
+    animation: arrive 0.6s ease 0.8s backwards;
   }
 
   .grain {
@@ -408,9 +387,10 @@
   }
 }
 
-@keyframes justify {
+@keyframes deal {
   from {
-    font-variation-settings: "wdth" 50;
+    opacity: 0;
+    transform: translateY(3rem) rotate(calc(var(--r) * -2)) scale(0.94);
   }
 }
 
@@ -458,13 +438,70 @@
   }
 }
 
+/* Phones: the desk becomes a row of windows to swipe through, each with its caption. */
+@media (max-width: 760px) {
+  .desk {
+    aspect-ratio: auto;
+    display: flex;
+    gap: 0.875rem;
+    padding: 1.25rem;
+    border-radius: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .desk::-webkit-scrollbar {
+    display: none;
+  }
+
+  .deskField {
+    overflow: hidden;
+  }
+
+  .window {
+    position: relative;
+    left: auto;
+    top: auto;
+    flex: 0 0 84%;
+    width: auto;
+    transform: none;
+    scroll-snap-align: start;
+  }
+
+  .window[data-hot="true"] {
+    transform: none;
+  }
+
+  .caption {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    padding: 0.75rem 0.9rem 0.9rem;
+    font-size: var(--body-size);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+  }
+
+  .caption strong {
+    display: block;
+    color: var(--text-primary);
+  }
+
+  .deskCaption {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .top {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .meta {
-    padding: 0.75rem 0 1.25rem;
   }
 }
