@@ -1,69 +1,310 @@
 .page {
-  /* The name is sized to fill the content width: "JACKALOPE" is --name-em wide at full
-     stretch. The 10px keeps it clear of the scrollbar, which 100vw includes. */
-  --gutter: clamp(1.25rem, 4vw, 3rem);
-  --content: min(100vw - 2 * var(--gutter) - 10px, 70rem);
-  --name-em: 7.65;
-  --name-size: calc(var(--content) / var(--name-em));
-  --name-leading: 0.86;
-  --hero-top: clamp(4rem, 9vh, 6rem);
+  --gutter: clamp(1.25rem, 3vw, 3rem);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --display: var(--font-anybody), "Arial Black", var(--font-sans);
+  /* Two text sizes besides the display ones: reading, and small print. */
+  --body-size: clamp(1rem, 1.25vw, 1.125rem);
+  --small-size: 0.875rem;
 
   position: relative;
   width: 100%;
   min-height: 100vh;
   /* biome-ignore lint/suspicious/noDuplicateProperties: 100vh is the fallback for browsers without dvh */
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 var(--gutter) clamp(1.5rem, 4vw, 2.5rem);
   color: var(--text-primary);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /*
  * The veil covers the whole page and blends with the canvas behind it. In dark it is
- * near-black with white letters, multiplied: black times anything is black and white times
- * the canvas is the canvas, so the name is a window onto the field. Light uses screen with
- * black letters for the same effect. It must share a stacking context with the backdrop, so
- * neither .page nor the veil's ancestors may isolate.
+ * near-black with white ink, multiplied: black times anything is black and white times the
+ * canvas is the canvas, so the names drawn in ink are windows onto the field. Light uses
+ * screen with black ink for the same effect. It must share a stacking context with the
+ * backdrop, so neither .page nor the veil's ancestors may isolate.
  */
 .veil {
   position: absolute;
   inset: 0;
-  padding: var(--hero-top) var(--gutter) 0;
   background: var(--veil);
   color: var(--veil-ink);
   mix-blend-mode: var(--veil-blend);
-  overflow: hidden;
+  overflow: clip;
 }
 
-.lockup {
+.standIn {
+  visibility: hidden;
+}
+
+.content {
   position: relative;
-  width: var(--content);
+  z-index: 1;
+}
+
+/* Both layers share this frame, so the readable layer lines up with the windows. */
+.frame {
+  width: 100%;
+  max-width: 110rem;
   margin: 0 auto;
-  font-size: var(--name-size);
+  padding: 0 var(--gutter);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  /* Leaves room for the theme toggle in the corner. */
+  padding: 1.75rem 4rem 1.75rem 0;
+}
+
+.studio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 900;
+  font-variation-settings: "wdth" 115;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.studioMark {
+  width: auto;
+  height: 1.5em;
+}
+
+.statement {
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+/*
+ * The index. The type is sized to the column, and each name gets its own width axis value
+ * (--wdth) so that it fills the column: five names of different lengths, flush on both sides.
+ */
+.index {
+  list-style: none;
+  container-type: inline-size;
+}
+
+.row {
+  /* Transparent in the veil, so both layers keep the same height. */
+  border-bottom: 1px solid transparent;
+}
+
+.content .row {
+  border-bottom-color: var(--border-medium);
 }
 
 .name {
-  font-family: var(--font-anybody), "Arial Black", var(--font-sans);
-  font-size: 1em;
+  display: block;
+  font-family: var(--display);
+  font-size: calc(100cqi / 6.45);
   font-weight: 900;
-  font-variation-settings: "wdth" 125;
-  line-height: var(--name-leading);
+  font-variation-settings: "wdth" var(--wdth);
+  line-height: 0.78;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   white-space: nowrap;
+  padding-top: 0.14em;
+  /* Pulls the letters, not the box, onto the left edge of the text below. */
+  margin-left: -0.03em;
+  transition:
+    color 0.35s ease,
+    -webkit-text-stroke-color 0.35s ease;
 }
 
-/* The mark sits in the space the shorter second line leaves free. */
-.heroMark {
-  position: absolute;
-  right: 0;
-  bottom: 0.1em;
-  height: 0.7em;
-  width: auto;
+/* The readable copy of each name holds the place and the meaning; the veil shows it. */
+.nameText {
+  color: transparent;
+}
+
+/* While one product is pointed at or focused, the others drop to outlines. */
+.page[data-hot="true"] .veil .row[data-hot="false"] .name {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--veil-ink);
+}
+
+.link {
+  display: block;
+  border-radius: 0.25rem;
+}
+
+.link:focus-visible {
+  outline-offset: 0.35rem;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 2fr);
+  align-items: baseline;
+  gap: 0.5rem 2rem;
+  padding: 1rem 0 1.5rem;
+  font-size: var(--body-size);
+  line-height: 1.5;
+}
+
+.desc {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.logo {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.2rem;
+  border-radius: 0.4rem;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+
+.logoTile {
+  padding: 0;
+  box-shadow: none;
+}
+
+.logoMark {
+  background: #c4b2f7;
+  color: #0d0b13;
+  box-shadow: none;
+}
+
+.details {
+  max-width: 50ch;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+.domain {
+  justify-self: end;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.domain span {
+  display: inline-block;
+  transition: transform 0.3s var(--ease);
+}
+
+.link:hover .domain span,
+.link:focus-visible .domain span {
+  transform: translate(2px, -2px);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(3.5rem, 8vw, 6rem) 0 2rem;
+}
+
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ask {
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.emailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.email {
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 4.2vw, 3.25rem);
+  font-weight: 800;
+  font-variation-settings: "wdth" 100;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+  text-decoration-color: var(--accent-line);
+  transition: text-decoration-color 0.2s ease;
+}
+
+.email:hover {
+  text-decoration-color: currentColor;
+}
+
+.copy {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border-medium);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-primary);
+  font-size: var(--small-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.copy:hover {
+  border-color: var(--text-primary);
+}
+
+.owner {
+  font-size: var(--body-size);
+  color: var(--text-secondary);
+}
+
+.inlineLink {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--accent-line);
+}
+
+.inlineLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.footerNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: var(--small-size);
+  color: var(--text-tertiary);
+}
+
+.footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  transition: color 0.2s ease;
+}
+
+.footerLink:hover {
+  color: var(--text-primary);
+}
+
+.iconLink {
+  gap: 0.4rem;
+}
+
+.iconLink svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 /* Film grain over the veil. One small noise tile, shifted in steps. */
@@ -77,262 +318,46 @@
   pointer-events: none;
 }
 
-.contentWrapper {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: var(--content);
-  /* Clears the name, which lives in the veil and takes no space in this flow. */
-  padding-top: calc(
-    var(--hero-top) +
-    2 *
-    var(--name-leading) *
-    var(--name-size) +
-    clamp(1.5rem, 3.5vw, 2.75rem)
-  );
-  display: flex;
-  flex-direction: column;
-  gap: clamp(1.5rem, 3vw, 2.25rem);
-}
-
-/* Statement. Words light up one after another on load. */
-.lede {
-  max-width: 26ch;
-  font-size: clamp(1.45rem, 3vw, 2.5rem);
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 0.55rem 1.05rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 9999px;
+  font-size: var(--small-size);
   font-weight: 650;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  color: var(--text-primary);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  animation: toast-in 0.2s ease;
 }
 
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-/* Cards: one solid color each, set per product through --card and --card-ink. */
-.feature,
-.app {
-  position: relative;
-  display: flex;
-  background: var(--card);
-  color: var(--card-ink);
-  border-radius: 1.5rem;
-  transition:
-    transform 0.35s var(--ease),
-    box-shadow 0.35s ease;
-}
-
-.feature:hover,
-.app:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 24px 60px -24px var(--card);
-}
-
-.feature:focus-visible,
-.app:focus-visible {
-  outline: 3px solid var(--text-primary);
-  outline-offset: 3px;
-  border-radius: 1.5rem;
-}
-
-.cardName {
-  font-family: var(--font-anybody), "Arial Black", var(--font-sans);
-  font-weight: 900;
-  font-variation-settings: "wdth" 110;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.arrow {
-  display: inline-block;
-  transition: transform 0.35s var(--ease);
-}
-
-.feature:hover .arrow,
-.app:hover .arrow {
-  transform: translate(0.2em, -0.2em);
-}
-
-/* Featured: Jackalope desktop app */
-.feature {
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem 3rem;
-  padding: clamp(1.4rem, 3vw, 2.25rem);
-}
-
-.featureHead {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.9rem, 2vw, 1.5rem);
-  min-width: 0;
-}
-
-.featureMark {
-  flex-shrink: 0;
-  height: clamp(3.2rem, 7vw, 5.5rem);
-  width: auto;
-}
-
-.featureName {
-  font-size: clamp(2.1rem, 5vw, 4rem);
-}
-
-.featureBody {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  max-width: 27rem;
-}
-
-.featureDesc {
-  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.cardLink {
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-/* Products: four across on wide screens, 2x2 on tablets, a swipeable row on phones. */
-.apps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.85rem;
-}
-
-.app {
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 1.35rem 1.3rem 1.25rem;
-}
-
-/* Glyph-only logos sit on a white squircle, like a real app icon. Tile logos fill the frame. */
-.appIcon {
-  flex-shrink: 0;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: 1.6rem;
-  padding: 0.55rem;
-  border-radius: 22%;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(13, 11, 19, 0.22);
-  overflow: hidden;
-  transition: transform 0.35s var(--ease);
-}
-
-.appIconTile {
-  padding: 0;
-  background: transparent;
-}
-
-.app:hover .appIcon {
-  transform: scale(1.08) rotate(-4deg);
-}
-
-.appIcon img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.appName {
-  font-size: clamp(1.35rem, 2.1vw, 1.7rem);
-}
-
-.appDesc {
-  margin-top: 0.55rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.appDetails {
-  flex: 1;
-  margin-top: 0.5rem;
-  margin-bottom: 1.1rem;
-  font-size: 0.86rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-/*
- * Arrival. Only for people who have not asked for less motion; everything is visible
- * without these. The name and card titles start condensed and widen, the statement
- * lights up word by word, and the cards rise in turn.
- */
+/* On load each name starts condensed at the left and stretches out to the right edge. */
 @media (prefers-reduced-motion: no-preference) {
   .name {
-    animation: widen-name 1.3s var(--ease) backwards;
+    animation: justify 1.25s var(--ease) calc(0.15s + var(--i) * 0.09s) backwards;
   }
 
-  .heroMark {
-    animation: pop 0.7s var(--ease) 0.75s backwards;
+  .meta {
+    animation: arrive 0.8s ease calc(0.6s + var(--i) * 0.09s) backwards;
   }
 
   .grain {
     animation: static 0.9s steps(1) infinite;
   }
-
-  .word {
-    animation: light-up 0.5s linear calc(0.55s + var(--i) * 0.07s) backwards;
-  }
-
-  .feature,
-  .app {
-    animation: rise 0.8s var(--ease) calc(0.35s + var(--i) * 0.09s) backwards;
-  }
-
-  .cardName {
-    animation: widen-title 1s var(--ease) calc(0.45s + var(--i) * 0.09s) backwards;
-  }
 }
 
-@keyframes widen-name {
+@keyframes justify {
   from {
     font-variation-settings: "wdth" 50;
   }
 }
 
-@keyframes widen-title {
-  from {
-    font-variation-settings: "wdth" 60;
-  }
-}
-
-@keyframes pop {
+@keyframes arrive {
   from {
     opacity: 0;
-    transform: scale(0.6) rotate(-12deg);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(2.5rem);
-  }
-}
-
-/* Unlit words are dimmed with a color that still passes AA, not with opacity. */
-@keyframes light-up {
-  from {
-    color: var(--text-tertiary);
   }
 }
 
@@ -363,71 +388,7 @@
   }
 }
 
-/* Footer */
-.footer {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: var(--content);
-  margin-top: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  padding-top: clamp(2rem, 4vw, 3rem);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.footerLink {
-  color: var(--text-secondary);
-  transition: color 0.2s ease;
-}
-
-.footerLink:hover {
-  color: var(--accent);
-}
-
-.iconLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-}
-
-.emailBtn {
-  margin-right: auto;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  font-weight: 650;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 0;
-  transition: color 0.2s ease;
-}
-
-.emailBtn:hover {
-  color: var(--accent);
-}
-
-.toast {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
-  padding: 0.55rem 1.05rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 650;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
-  animation: toastFade 0.2s ease;
-}
-
-@keyframes toastFade {
+@keyframes toast-in {
   from {
     opacity: 0;
     transform: translate(-50%, 8px);
@@ -438,56 +399,33 @@
   }
 }
 
-@media (max-width: 960px) {
-  .apps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 900px) {
+  .meta {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .feature {
-    flex-direction: column;
-    align-items: flex-start;
+  .details {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 
-@media (max-width: 540px) {
-  .page {
-    --hero-top: 4.25rem;
+@media (max-width: 560px) {
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  /* Scale the featured title with the screen so it stays inside its card down to 320px. */
-  .featureMark {
-    height: 13vw;
+  .meta {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.75rem 0 1.25rem;
   }
 
-  .featureName {
-    font-size: 8.2vw;
+  .details {
+    grid-row: auto;
   }
 
-  /* Bleed the row to the screen edges so the next card peeks in. */
-  .apps {
-    width: calc(100% + 2 * var(--gutter));
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 0.25rem var(--gutter) 0.75rem;
-    display: flex;
-    gap: 0.75rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .apps::-webkit-scrollbar {
-    display: none;
-  }
-
-  .app {
-    flex: 0 0 78%;
-    scroll-snap-align: start;
-  }
-
-  .emailBtn {
-    width: 100%;
-    text-align: left;
+  .domain {
+    justify-self: start;
   }
 }
