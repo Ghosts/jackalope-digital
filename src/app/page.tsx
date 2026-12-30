@@ -94,107 +94,181 @@ type Product = {
   name: string;
   href: string;
   desc: string;
-  details: string;
-  logo: string;
-  /** The logo is already a full rounded tile, so it fills the icon frame. */
+  /** A screenshot of the product's own site: 1280 by 800, or 390 by 844 for a phone. */
+  shot: string;
+  /** Shown as a phone, not a browser window, because the product is an iPhone app. */
+  phone?: boolean;
+  logo?: string;
+  /** The logo is already a full rounded tile, so it needs no frame. */
   tile?: boolean;
-  /** Solid card color and the text color on it. Text must keep 4.5:1 against the card. */
-  card: string;
-  ink: string;
-  /** Three colors the background field eases toward while the card is hovered or focused. */
+  /** Three colors the shader eases toward while this product is hovered or focused. */
   palette: string;
-};
-
-const INK = "#0d0b13";
-
-const feature = {
-  card: "#c4b2f7",
-  ink: INK,
-  palette: "#e3d9ff,#8f6bff,#3a1cc4",
+  /** Where its window lies on the desk: left, top and width in % of the desk, and a tilt. */
+  place: { x: number; y: number; w: number; r: number; z: number };
 };
 
 const products: Product[] = [
   {
+    name: "Jackalope",
+    href: "https://jackalope.dev",
+    desc: "Run coding agents in parallel, keep project context, and review every change.",
+    shot: "/products/jackalope.jpg",
+    palette: "#e3d9ff,#8f6bff,#3a1cc4",
+    place: { x: 22, y: 13, w: 44, r: 0, z: 5 },
+  },
+  {
     name: "Moxie Docs",
     href: "https://moxiedocs.com",
-    desc: "Living documentation for GitHub repos",
-    details:
-      "Keeps your docs in step with your code. Moxie reads your repos, flags the docs a change makes stale, and gives coding agents your conventions over MCP.",
+    desc: "Living documentation for GitHub repos.",
+    shot: "/products/moxie-docs.jpg",
     logo: "/moxie-fox.svg",
-    card: "#f0553f",
-    ink: INK,
-    palette: "#ffb199,#ed4530,#7a1206",
+    palette: "#b9f6d8,#2ccf86,#0a4a31",
+    place: { x: 2, y: 5, w: 29, r: -3, z: 3 },
   },
   {
     name: "AllMCPs",
     href: "https://allmcps.com",
-    desc: "Model Context Protocol server directory",
-    details:
-      "Find Model Context Protocol servers for the tools you already use, so your AI assistant can work with them directly.",
+    desc: "A directory of Model Context Protocol servers.",
+    shot: "/products/allmcps.jpg",
     logo: "/allmcps-icon.svg",
-    card: "#3fd0ff",
-    ink: INK,
     palette: "#00e5ff,#007bff,#0a1a6b",
+    place: { x: 69, y: 4, w: 29, r: 3, z: 3 },
   },
   {
     name: "ResumeSkip",
     href: "https://resumeskip.com",
-    desc: "ATS resume tailor, tracker and browser extension",
-    details:
-      "Tailor your resume to each job's ATS keywords and track every application in one place. Extensions for Chrome and Firefox work right from the job listing.",
+    desc: "ATS resume tailor, tracker and browser extension.",
+    shot: "/products/resumeskip.jpg",
     logo: "/resumeskip-icon.svg",
     tile: true,
-    card: "#ffb347",
-    ink: INK,
     palette: "#ffd9a8,#ff6b35,#8a2a00",
+    place: { x: 3, y: 60, w: 27, r: 2, z: 4 },
   },
   {
     name: "LopeBase",
     href: "https://lopebase.com",
-    desc: "Ops console for every SaaS product you run",
-    details:
-      "SEO, analytics, uptime, and content for all your products in one place. Ask questions and make changes from your AI agent over MCP, or from the CLI.",
+    desc: "One ops console for every SaaS product you run.",
+    shot: "/products/lopebase.jpg",
     logo: "/lopebase-icon.svg",
     tile: true,
-    card: "#7b52c9",
-    ink: "#ffffff",
     palette: "#cdb4ff,#7b52c9,#27105e",
+    place: { x: 71, y: 56, w: 27, r: -2, z: 4 },
   },
   {
     name: "Haunts",
     href: "https://hauntsapp.com",
-    desc: "A map of your places and the friends near you",
-    details:
-      "Keep the spots you go back to on one map and see which friends are out nearby. One tap checks you in, and live location stays off until you turn it on. On the App Store, invite only for now.",
+    desc: "A map of your places and the friends near you.",
+    shot: "/products/haunts.jpg",
+    phone: true,
     logo: "/haunts-icon.svg",
-    card: "#ff8a7c",
-    ink: INK,
     palette: "#ffc2b8,#ff463a,#101533",
+    place: { x: 58, y: 20, w: 13, r: 4, z: 6 },
   },
 ];
 
 const statement = "Building software, better";
 
-/** Card colors and arrival order, passed to CSS as custom properties. */
-function cardStyle(card: string, ink: string, index: number) {
-  return { "--card": card, "--card-ink": ink, "--i": index } as CSSProperties;
+type CopyState = "idle" | "copied" | "failed";
+
+const copyLabels: Record<CopyState, string> = {
+  idle: "Copy",
+  copied: "Copied",
+  failed: "Couldn't copy",
+};
+
+/** Read out by screen readers, which may not notice the button's own label change. */
+const copyAnnouncements: Record<CopyState, string> = {
+  idle: "",
+  copied: "Email address copied",
+  failed: "Couldn't copy the email address",
+};
+
+function CheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+const email = "contact@jackalope.digital";
+
+function hostname(href: string) {
+  return new URL(href).hostname;
+}
+
+function placeStyle(product: Product, index: number) {
+  const { x, y, w, r, z } = product.place;
+  return {
+    "--x": `${x}%`,
+    "--y": `${y}%`,
+    "--w": `${w}%`,
+    "--r": `${r}deg`,
+    "--z": z,
+    "--i": index,
+  } as CSSProperties;
+}
+
+function Logo({ product }: { product: Product }) {
+  if (!product.logo) return <BrandMark className={`${styles.logo} ${styles.logoMark}`} />;
+  return (
+    <Image
+      src={product.logo}
+      alt=""
+      width={64}
+      height={64}
+      unoptimized
+      className={`${styles.logo} ${product.tile ? styles.logoTile : ""}`}
+    />
+  );
+}
+
+function Header({ standIn = false }: { standIn?: boolean }) {
+  const Title = standIn ? "p" : "h1";
+  return (
+    <header className={styles.top}>
+      <Title className={styles.studio}>
+        <BrandMark className={styles.studioMark} />
+        Jackalope Digital
+      </Title>
+      <p className={styles.statement}>{statement}</p>
+    </header>
+  );
 }
 
 export default function Home() {
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleCopyEmail = useCallback(() => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText("contact@jackalope.digital");
-      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-      setToast("contact@jackalope.digital copied");
-      toastTimeoutRef.current = setTimeout(() => setToast(null), 2500);
+  // The button says what happened, and only once the clipboard has answered: some browsers
+  // refuse (no permission, or no clipboard at all), and then it says so.
+  const handleCopyEmail = useCallback(async () => {
+    let next: CopyState = "failed";
+    try {
+      await navigator.clipboard.writeText(email);
+      next = "copied";
+    } catch {
+      // Stays "failed"; the address is still a mailto link and can be selected by hand.
     }
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    setCopyState(next);
+    copyTimeoutRef.current = setTimeout(() => setCopyState("idle"), 2000);
   }, []);
 
+  const cool = () => setHot(null);
+  // The caption names what is pointed at, and the flagship when nothing is.
+  const captioned = products[hot ?? 0];
+
   return (
-    <div className={`${styles.page} ${anybody.variable}`}>
+    <div className={`${styles.page} ${anybody.variable}`} data-hot={hot !== null}>
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD built from constants
@@ -203,119 +277,143 @@ export default function Home() {
 
       <FluidBackdrop />
 
-      {/* Blended with the canvas: the name and mark are windows onto the field. */}
-      <header className={styles.veil}>
-        <div className={styles.lockup}>
-          <h1 className={styles.name}>
-            Jackalope
-            <br />
-            Digital
-          </h1>
-          <BrandMark className={styles.heroMark} />
-        </div>
-      </header>
-      <div className={styles.grain} aria-hidden="true" />
-
-      <main className={styles.contentWrapper}>
-        {/* Each word lights up in turn. Screen readers get the plain sentence. */}
-        <p className={styles.lede}>
-          <span className={styles.visuallyHidden}>{statement}</span>
-          <span aria-hidden="true">
-            {statement.split(" ").map((word, index) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: a fixed sentence, never reordered
-                key={index}
-                className={styles.word}
-                style={{ "--i": index } as CSSProperties}
-              >
-                {word}{" "}
-              </span>
-            ))}
-          </span>
-        </p>
-
-        <div className={styles.cards}>
-          <a
-            href="https://jackalope.dev"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.feature}
-            data-palette={feature.palette}
-            style={cardStyle(feature.card, feature.ink, 0)}
-          >
-            <span className={styles.featureHead}>
-              <BrandMark className={styles.featureMark} />
-              <span className={`${styles.cardName} ${styles.featureName}`}>Jackalope</span>
-            </span>
-            <span className={styles.featureBody}>
-              <span className={styles.featureDesc}>
-                Run coding agents in parallel, keep project context, and review every change. A calm
-                desktop app and CLI.
-              </span>
-              <span className={styles.cardLink}>
-                jackalope.dev <span className={styles.arrow}>&#8599;</span>
-              </span>
-            </span>
-          </a>
-
-          <div className={styles.apps}>
+      {/*
+        The veil blends with the canvas, so whatever is drawn in it in ink is a window onto the
+        field: here, the desk the products lie on. It repeats the header and the desk's box
+        with invisible stand-ins, so the readable layer above lines up with it.
+      */}
+      <div className={styles.veil} aria-hidden="true">
+        <div className={styles.frame}>
+          <div className={styles.standIn}>
+            <Header standIn />
+          </div>
+          <div className={`${styles.desk} ${styles.deskField}`}>
             {products.map((product, index) => (
-              <a
-                key={product.href}
-                href={product.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.app}
-                data-palette={product.palette}
-                style={cardStyle(product.card, product.ink, index + 1)}
+              <span
+                key={product.name}
+                className={`${styles.window} ${product.phone ? styles.phone : ""} ${styles.standIn}`}
+                style={placeStyle(product, index)}
               >
-                <span
-                  className={`${styles.appIcon} ${product.tile ? styles.appIconTile : ""}`}
-                  aria-hidden="true"
-                >
-                  <Image src={product.logo} alt="" width={128} height={128} unoptimized />
+                <span className={styles.bar} />
+                <span className={styles.shot} />
+                <span className={styles.caption}>
+                  <strong>{product.name}</strong> {product.desc}
                 </span>
-                <span className={`${styles.cardName} ${styles.appName}`}>{product.name}</span>
-                <span className={styles.appDesc}>{product.desc}</span>
-                <span className={styles.appDetails}>{product.details}</span>
-                <span className={styles.cardLink}>
-                  {new URL(product.href).hostname} <span className={styles.arrow}>&#8599;</span>
-                </span>
-              </a>
+              </span>
             ))}
           </div>
         </div>
-      </main>
+      </div>
+      <div className={styles.grain} aria-hidden="true" />
 
-      <footer className={styles.footer}>
-        <button type="button" onClick={handleCopyEmail} className={styles.emailBtn}>
-          contact@jackalope.digital
-        </button>
-        <a
-          href="https://github.com/Jackalope-Dev"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${styles.footerLink} ${styles.iconLink}`}
-        >
-          <GitHubIcon />
-          GitHub
-        </a>
-        <Link href="/about" className={styles.footerLink}>
-          About
-        </Link>
-        <Link href="/privacy" className={styles.footerLink}>
-          Privacy
-        </Link>
-        <Link href="/terms" className={styles.footerLink}>
-          Terms
-        </Link>
-      </footer>
+      <div className={styles.content}>
+        <div className={styles.frame}>
+          <Header />
 
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
+          <main>
+            <h2 className={styles.visuallyHidden}>Products</h2>
+            <ul className={styles.desk}>
+              {products.map((product, index) => (
+                <li
+                  key={product.name}
+                  className={`${styles.window} ${product.phone ? styles.phone : ""}`}
+                  data-hot={hot === index}
+                  style={placeStyle(product, index)}
+                >
+                  <a
+                    href={product.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.windowLink}
+                    data-palette={product.palette}
+                    // A finger swiping the row is not pointing at a product.
+                    onPointerEnter={(event) => event.pointerType !== "touch" && setHot(index)}
+                    onPointerLeave={cool}
+                    onFocus={(event) =>
+                      event.currentTarget.matches(":focus-visible") && setHot(index)
+                    }
+                    onBlur={cool}
+                  >
+                    <span className={styles.bar} aria-hidden="true">
+                      <span className={styles.dots} />
+                      <span className={styles.address}>
+                        <Logo product={product} />
+                        {hostname(product.href)}
+                      </span>
+                    </span>
+                    <Image
+                      src={product.shot}
+                      alt={`The ${product.name} website`}
+                      width={product.phone ? 390 : 1280}
+                      height={product.phone ? 844 : 800}
+                      unoptimized
+                      priority={index === 0}
+                      className={styles.shot}
+                    />
+                    <span className={styles.caption}>
+                      <strong>{product.name}</strong> {product.desc}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {/* On wide screens one caption under the desk speaks for the window in front. */}
+            <p className={styles.deskCaption} aria-hidden="true">
+              <strong>{captioned.name}</strong> {captioned.desc}{" "}
+              <span className={styles.deskDomain}>{hostname(captioned.href)} &#8599;</span>
+            </p>
+          </main>
+
+          <footer className={styles.footer}>
+            <div className={styles.contact}>
+              <p className={styles.ask}>Questions or ideas?</p>
+              <div className={styles.emailRow}>
+                <a href={`mailto:${email}`} className={styles.email}>
+                  {email}
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className={styles.copy}
+                  data-state={copyState}
+                >
+                  {copyState === "copied" && <CheckIcon />}
+                  {copyLabels[copyState]}
+                </button>
+                <span className={styles.visuallyHidden} role="status">
+                  {copyAnnouncements[copyState]}
+                </span>
+              </div>
+              <p className={styles.owner}>
+                Jackalope Digital LLC is run by Caden Sumner.{" "}
+                <Link href="/about" className={styles.inlineLink}>
+                  About Caden
+                </Link>
+              </p>
+            </div>
+            <nav className={styles.footerNav} aria-label="Footer">
+              <a
+                href="https://github.com/Jackalope-Dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${styles.footerLink} ${styles.iconLink}`}
+              >
+                <GitHubIcon />
+                GitHub
+              </a>
+              <Link href="/about" className={styles.footerLink}>
+                About
+              </Link>
+              <Link href="/privacy" className={styles.footerLink}>
+                Privacy
+              </Link>
+              <Link href="/terms" className={styles.footerLink}>
+                Terms
+              </Link>
+            </nav>
+          </footer>
         </div>
-      )}
+      </div>
     </div>
   );
 }
