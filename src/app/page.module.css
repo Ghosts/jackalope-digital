@@ -377,7 +377,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
   font-size: var(--small-size);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .footerLink {
@@ -411,8 +411,9 @@
   pointer-events: none;
 }
 
-/* On load the windows are dealt onto the desk one after another, flagship last. */
-@media (prefers-reduced-motion: no-preference) {
+/* On load the windows are dealt onto the desk one after another, flagship last. Only on the
+   desk: the swipeable row shows at once, so a phone's first picture is not held back. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
   .content .window {
     animation: deal 0.9s var(--ease) calc(0.2s + (4 - var(--i)) * 0.08s) backwards;
   }
@@ -420,7 +421,9 @@
   .deskCaption {
     animation: arrive 0.6s ease 0.8s backwards;
   }
+}
 
+@media (prefers-reduced-motion: no-preference) {
   .grain {
     animation: static 0.9s steps(1) infinite;
   }

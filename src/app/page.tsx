@@ -94,7 +94,10 @@ type Product = {
   name: string;
   href: string;
   desc: string;
-  /** A screenshot of the product's own site: 1280 by 800, or 390 by 844 for a phone. */
+  /**
+   * Screenshot of the product's own site, without size or extension: public/products holds it
+   * as WebP at 640 and 1280 wide (390 and 780 for a phone), and the browser picks one.
+   */
   shot: string;
   /** Shown as a phone, not a browser window, because the product is an iPhone app. */
   phone?: boolean;
@@ -112,7 +115,7 @@ const products: Product[] = [
     name: "Jackalope",
     href: "https://jackalope.dev",
     desc: "Run coding agents in parallel, keep project context, and review every change.",
-    shot: "/products/jackalope.jpg",
+    shot: "/products/jackalope",
     palette: "#e3d9ff,#8f6bff,#3a1cc4",
     place: { x: 22, y: 13, w: 44, r: 0, z: 5 },
   },
@@ -120,7 +123,7 @@ const products: Product[] = [
     name: "Moxie Docs",
     href: "https://moxiedocs.com",
     desc: "Living documentation for GitHub repos.",
-    shot: "/products/moxie-docs.jpg",
+    shot: "/products/moxie-docs",
     logo: "/moxie-fox.svg",
     palette: "#b9f6d8,#2ccf86,#0a4a31",
     place: { x: 2, y: 5, w: 29, r: -3, z: 3 },
@@ -129,7 +132,7 @@ const products: Product[] = [
     name: "AllMCPs",
     href: "https://allmcps.com",
     desc: "A directory of Model Context Protocol servers.",
-    shot: "/products/allmcps.jpg",
+    shot: "/products/allmcps",
     logo: "/allmcps-icon.svg",
     palette: "#00e5ff,#007bff,#0a1a6b",
     place: { x: 69, y: 4, w: 29, r: 3, z: 3 },
@@ -138,7 +141,7 @@ const products: Product[] = [
     name: "ResumeSkip",
     href: "https://resumeskip.com",
     desc: "ATS resume tailor, tracker and browser extension.",
-    shot: "/products/resumeskip.jpg",
+    shot: "/products/resumeskip",
     logo: "/resumeskip-icon.svg",
     tile: true,
     palette: "#ffd9a8,#ff6b35,#8a2a00",
@@ -148,7 +151,7 @@ const products: Product[] = [
     name: "LopeBase",
     href: "https://lopebase.com",
     desc: "One ops console for every SaaS product you run.",
-    shot: "/products/lopebase.jpg",
+    shot: "/products/lopebase",
     logo: "/lopebase-icon.svg",
     tile: true,
     palette: "#cdb4ff,#7b52c9,#27105e",
@@ -158,7 +161,7 @@ const products: Product[] = [
     name: "Haunts",
     href: "https://hauntsapp.com",
     desc: "A map of your places and the friends near you.",
-    shot: "/products/haunts.jpg",
+    shot: "/products/haunts",
     phone: true,
     logo: "/haunts-icon.svg",
     palette: "#ffc2b8,#ff463a,#101533",
@@ -226,6 +229,32 @@ function Logo({ product }: { product: Product }) {
       height={64}
       unoptimized
       className={`${styles.logo} ${product.tile ? styles.logoTile : ""}`}
+    />
+  );
+}
+
+/**
+ * The site's screenshot in two sizes. Next's image optimizer does not run on Workers, so the
+ * sizes are files and the browser chooses: windows on the desk take a share of the width, and
+ * below 1024px each one is most of the screen. The flagship's is the page's largest picture,
+ * so it is fetched first; the rest wait until they are near the screen.
+ */
+function Screenshot({ product, first }: { product: Product; first: boolean }) {
+  const [small, large] = product.phone ? [390, 780] : [640, 1280];
+  const narrow = product.phone ? "48vw" : "84vw";
+  return (
+    // biome-ignore lint/performance/noImgElement: unoptimized next/image cannot take a srcset
+    <img
+      src={`${product.shot}-${large}.webp`}
+      srcSet={`${product.shot}-${small}.webp ${small}w, ${product.shot}-${large}.webp ${large}w`}
+      sizes={`(max-width: 1023px) ${narrow}, ${product.place.w}vw`}
+      alt={`The ${product.name} website`}
+      width={small}
+      height={product.phone ? 844 : 400}
+      loading={first ? "eager" : "lazy"}
+      fetchPriority={first ? "high" : "auto"}
+      decoding="async"
+      className={styles.shot}
     />
   );
 }
@@ -341,15 +370,7 @@ export default function Home() {
                         {hostname(product.href)}
                       </span>
                     </span>
-                    <Image
-                      src={product.shot}
-                      alt={`The ${product.name} website`}
-                      width={product.phone ? 390 : 1280}
-                      height={product.phone ? 844 : 800}
-                      unoptimized
-                      priority={index === 0}
-                      className={styles.shot}
-                    />
+                    <Screenshot product={product} first={index === 0} />
                     <span className={styles.caption}>
                       <strong>{product.name}</strong> {product.desc}
                     </span>
